@@ -708,6 +708,13 @@
     <!-- Application JavaScript -->
     <script>
         // ==========================================
+        // 0. TETAPAN LALAI (ISI DI SINI SUPAYA PENGGUNA LAIN TAK PERLU ISI)
+        // ==========================================
+        const DEFAULT_WEB_APP_URL = https://script.google.com/macros/s/AKfycbwrxhLWS0jHr09nuKUkKstpuOSiPSoXETfwm2IxVmwkP9O-xS86HckgKWdLkolEgwSy/exec ;      // Tampal URL .../exec anda di sini
+        const DEFAULT_SPREADSHEET_ID = 1yzPvMtUNN-JxgFN1es41ooZu8W27eq2CuHLYzcx1RvzNNGL6LuzV4agh;   // Tampal Spreadsheet ID anda di sini
+        const DEFAULT_WORKSHEET_NAME = 'EXTRACTED DATA';
+
+        // ==========================================
         // 1. IN-MEMORY STATE (NO IC/MRN IN LOCALSTORAGE)
         // ==========================================
         const state = {
@@ -722,9 +729,9 @@
             capturedRotation: 0,
             capturedImgObj: null,
             config: {
-                webAppUrl: localStorage.getItem('gas_webapp_url') || '',
-                spreadsheetId: localStorage.getItem('gas_sheet_id') || '',
-                worksheetName: localStorage.getItem('gas_worksheet') || 'EXTRACTED DATA',
+                webAppUrl: localStorage.getItem('gas_webapp_url') || DEFAULT_WEB_APP_URL,
+                spreadsheetId: localStorage.getItem('gas_sheet_id') || DEFAULT_SPREADSHEET_ID,
+                worksheetName: localStorage.getItem('gas_worksheet') || DEFAULT_WORKSHEET_NAME,
                 model: localStorage.getItem('gemini_model') || 'gemini-3.8-flash',
                 threshold: parseInt(localStorage.getItem('conf_threshold') || '80', 10)
             }
