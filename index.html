@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Document Extractor & Google Sheets Manager</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#1E40AF',
+                            light: '#2563EB',
+                            dark: '#1E3A8A'
+                        },
+                        brand: {
+                            DEFAULT: '#FACC15',
+                            hover: '#EAB308'
+                        },
+                        surface: '#FFFFFF',
+                        bgMain: '#F5F7FB',
+                        emerald: {
+                            accent: '#6B9080',
+                            50: '#F2F6F4',
+                            100: '#DCE6E1',
+                            500: '#6B9080',
+                            600: '#52796F',
+                            700: '#3E5C54'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FB;
+            color: #1E293B;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        /* Print Styles */
+        @media print {
+            aside, header, .no-print {
+                display: none !important;
+            }
+            main {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+        }
+        /* Editable cell focus */
+        .editable-cell:focus {
+            outline: 2px solid #1E40AF;
+            background-color: #FEFCE8;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Mobile Overlay -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-navy text-white flex flex-col transition-transform duration-300 -translate-x-full md:translate-x-0 shadow-xl shrink-0">
+        <!-- Brand Logo -->
+        <div class="p-5 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-brand flex items-center justify-center shadow-lg">
+                    <i data-lucide="scan-text" class="w-5 h-5 text-navy-dark"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-sm leading-tight tracking-wide">AI EXTRACTOR</h1>
+                    <p class="text-[11px] text-blue-100">Sheets Manager Pro</p>
+                </div>
+            </div>
+            <button class="md:hidden text-blue-100 hover:text-white" onclick="toggleSidebar()">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Menu Items -->
+        <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors bg-brand text-navy-dark">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                <span>Dashboard</span>
+            </button>
+            <button onclick="switchTab('upload')" data-tab="upload" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span>Upload & Capture</span>
+            </button>
+            <button onclick="switchTab('results')" data-tab="results" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
+                <div class="flex items-center gap-3">
+                    <i data-lucide="table-2" class="w-4 h-4"></i>
+                    <span>Extraction Results</span>
+                </div>
+                <span id="navBadgePending" class="hidden text-[10px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('data')" data-tab="data" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
+                <i data-lucide="database" class="w-4 h-4"></i>
+                <span>Data Management</span>
+            </button>
+            <button onclick="switchTab('sheets')" data-tab="sheets" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
+                <i data-lucide="sheet" class="w-4 h-4"></i>
+                <span>Google Sheets</span>
+            </button>
+            <button onclick="switchTab('history')" data-tab="history" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
+                <i data-lucide="history" class="w-4 h-4"></i>
+                <span>Extraction History</span>
+            </button>
+            <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+                <span>Settings</span>
+            </button>
+        </nav>
+
+        <!-- Privacy Notice & Clear Temp Data -->
+        <div class="p-4 border-t border-white/10">
+            <div class="bg-white/5 rounded-xl p-3 text-xs text-slate-300 mb-3">
+                <div class="flex items-center gap-1.5 text-emerald-400 font-semibold mb-1">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    <span>Privasi Dilindungi</span>
+                </div>
+                <p class="leading-relaxed text-[11px]">Tiada nombor IC/MRN atau API key disimpan dalam pelayar (localStorage).</p>
+            </div>
+            <button onclick="clearSessionData()" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 text-xs font-medium transition-colors">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Padam Data Sementara</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Header -->
+        <header class="bg-surface border-b border-slate-200 sticky top-0 z-20 px-4 sm:px-6 py-3.5 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-3">
+                <button class="md:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600" onclick="toggleSidebar()">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-navy tracking-tight">AI SMART DOCUMENT EXTRACTOR</h2>
+                    <p id="pageSubtitle" class="text-xs text-slate-500 hidden sm:block">Sistem pengurusan ekstrakan data pintar & integrasi Google Sheets</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Connection Status Pill -->
+                <div id="headerConnectionPill" onclick="switchTab('sheets')" class="cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
+                    <span id="headerStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="headerStatusText" class="hidden sm:inline">Backend Belum Disambung</span>
+                </div>
+                <!-- Quick Upload Button -->
+                <button onclick="switchTab('upload')" class="flex items-center gap-1.5 bg-brand hover:bg-brand-hover text-navy-dark text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Dokumen Baru</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Tab Container -->
+        <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+            <!-- 1. DASHBOARD VIEW -->
+            <section id="tab-dashboard" class="tab-section space-y-6">
+                <!-- Welcome Banner -->
+                <div class="bg-gradient-to-r from-navy to-navy-light rounded-2xl p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-xl font-bold mb-1">Selamat Datang ke AI Smart Document Extractor</h3>
+                        <p class="text-sm text-slate-200">Muat naik invois, bil hospital, resit, atau baucar bayaran. AI akan mengekstrak maklumat secara automatik ke Google Sheets.</p>
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button onclick="switchTab('upload')" class="bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow transition-all">
+                            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                            Mula Ekstrak
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards (6 KPIs) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="bg-surface p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Documents Processed</p>
+                            <h4 id="statDocs" class="text-2xl font-bold text-navy mt-1">0</h4>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-blue-50 text-brand flex items-center justify-center">
+                            <i data-lucide="file-text" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-surface p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Records Extracted</p>
+                            <h4 id="statRecords" class="text-2xl font-bold text-navy mt-1">0</h4>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i data-lucide="layers" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-surface p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Successful Extractions</p>
+                            <h4 id="statSuccess" class="text-2xl font-bold text-emerald-600 mt-1">0</h4>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-surface p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Pending Review</p>
+                            <h4 id="statPending" class="text-2xl font-bold text-amber-500 mt-1">0</h4>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
+                            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-surface p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Failed Extractions</p>
+                            <h4 id="statFailed" class="text-2xl font-bold text-red-500 mt-1">0</h4>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-red-50 text-red-500 flex items-center justify-center">
+                            <i data-lucide="x-circle" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-surface p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Synced to Google Sheets</p>
+                            <h4 id="statSynced" class="text-2xl font-bold text-emerald-600 mt-1">0</h4>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-green-50 text-green-600 flex items-center justify-center">
+                            <i data-lucide="sheet" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity Table -->
+                <div class="bg-surface rounded-2xl border border-slate-200/75 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-semibold text-navy flex items-center gap-2">
+                            <i data-lucide="activity" class="w-4 h-4 text-brand"></i>
+                            Aktiviti Pemprosesan Terkini
+                        </h3>
+                        <button onclick="switchTab('history')" class="text-xs font-medium text-brand hover:underline">Lihat Semua Sejarah</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                                <tr>
+                                    <th class="px-6 py-3 font-semibold">Nama Fail</th>
+                                    <th class="px-6 py-3 font-semibold">Tarikh Pemprosesan</th>
+                                    <th class="px-6 py-3 font-semibold">Bil. Rekod</th>
+                                    <th class="px-6 py-3 font-semibold">Masa Proses</th>
+                                    <th class="px-6 py-3 font-semibold">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboardRecentActivity" class="divide-y divide-slate-100">
+                                <tr>
+                                    <td colspan="5" class="px-6 py-8 text-center text-slate-400">
+                                        Tiada aktiviti pemprosesan lagi. Sila muat naik dokumen pertama anda.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. UPLOAD & CAPTURE VIEW -->
+            <section id="tab-upload" class="tab-section hidden space-y-6">
+                <!-- Privacy Alert Banner -->
+                <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-3 text-sm text-blue-900">
+                    <i data-lucide="info" class="w-5 h-5 text-brand shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-semibold">Notis Pemprosesan AI & Privasi Data</p>
+                        <p class="text-xs text-blue-800 mt-0.5">Dokumen yang anda proses akan dihantar secara selamat (HTTPS) ke backend Google Apps Script & Google Gemini API untuk ekstrakan teks. Imej tidak disimpan secara kekal di pelayar.</p>
+                    </div>
+                </div>
+
+                <!-- Mode Selector Tabs -->
+                <div class="flex gap-2 bg-slate-200/70 p-1 rounded-xl w-fit">
+                    <button onclick="switchUploadMode('file')" id="btnModeFile" class="px-4 py-2 rounded-lg text-sm font-medium bg-white text-navy shadow-sm flex items-center gap-2 transition-all">
+                        <i data-lucide="upload" class="w-4 h-4"></i> Muat Naik Fail
+                    </button>
+                    <button onclick="switchUploadMode('camera')" id="btnModeCamera" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-navy flex items-center gap-2 transition-all">
+                        <i data-lucide="camera" class="w-4 h-4"></i> Tangkap Gambar (Kamera)
+                    </button>
+                </div>
+
+                <!-- A. File Upload Zone -->
+                <div id="modeFileContainer" class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-brand hover:bg-blue-50/40 rounded-2xl p-8 sm:p-12 text-center transition-all cursor-pointer">
+                        <input type="file" id="fileInput" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf" class="hidden">
+                        <div class="w-16 h-16 rounded-2xl bg-blue-50 text-brand mx-auto flex items-center justify-center mb-4">
+                            <i data-lucide="file-up" class="w-8 h-8"></i>
+                        </div>
+                        <h4 class="text-base font-semibold text-navy">Seret & Lepaskan Dokumen di Sini</h4>
+                        <p class="text-sm text-slate-500 mt-1">atau klik untuk memilih dari peranti anda (Sokong multiple-file upload)</p>
+                        <div class="flex flex-wrap justify-center gap-2 mt-4">
+                            <span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md text-xs font-medium">JPG</span>
+                            <span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md text-xs font-medium">JPEG</span>
+                            <span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md text-xs font-medium">PNG</span>
+                            <span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md text-xs font-medium">WEBP</span>
+                            <span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md text-xs font-medium">PDF</span>
+                        </div>
+                    </div>
+
+                    <!-- Uploaded Files Queue -->
+                    <div id="uploadQueueContainer" class="hidden space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-semibold text-sm text-navy">Senarai Dokumen Sedia Diproses (<span id="queueCount">0</span>)</h4>
+                            <div class="flex gap-2">
+                                <button onclick="clearUploadQueue()" class="text-xs text-red-500 hover:underline font-medium">Kosongkan Semua</button>
+                            </div>
+                        </div>
+                        <div id="uploadQueueList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                        <div class="pt-3 border-t border-slate-100 flex justify-end">
+                            <button onclick="processAllQueuedFiles()" id="btnProcessAll" class="bg-brand hover:bg-brand-hover text-navy-dark font-semibold px-6 py-2.5 rounded-xl shadow flex items-center gap-2 transition-all">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                Proses Semua Dokumen dengan AI
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B. Camera Capture Zone -->
+                <div id="modeCameraContainer" class="hidden bg-surface rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-semibold text-navy">Kamera Dokumen</h4>
+                            <p class="text-xs text-slate-500">Gunakan kamera belakang telefon untuk kualiti imbasan terbaik.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="startCamera()" id="btnStartCam" class="px-3.5 py-2 rounded-xl bg-navy text-white text-xs font-medium flex items-center gap-1.5">
+                                <i data-lucide="video" class="w-3.5 h-3.5"></i> Buka Kamera
+                            </button>
+                            <button onclick="switchCameraFacing()" id="btnSwitchCam" class="hidden px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Tukar Kamera
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Video Live Feed -->
+                    <div id="cameraLiveWrapper" class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-[4/3] max-h-[480px] flex items-center justify-center">
+                        <video id="cameraVideo" autoplay playsinline class="w-full h-full object-contain"></video>
+                        <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+                            <i data-lucide="camera-off" class="w-12 h-12 mb-2"></i>
+                            <p class="text-sm">Klik "Buka Kamera" untuk memulakan</p>
+                        </div>
+                        <!-- Capture Overlay Guide -->
+                        <div id="cameraGuide" class="hidden absolute inset-6 border-2 border-white/40 rounded-xl pointer-events-none"></div>
+                    </div>
+
+                    <!-- Capture Button -->
+                    <div id="cameraControls" class="hidden flex justify-center">
+                        <button onclick="capturePhoto()" class="bg-brand hover:bg-brand-hover text-white font-semibold px-8 py-3 rounded-full shadow-lg flex items-center gap-2 transition-transform active:scale-95">
+                            <i data-lucide="aperture" class="w-5 h-5"></i>
+                            Tangkap Gambar
+                        </button>
+                    </div>
+
+                    <!-- Preview, Rotate & Crop Canvas Area -->
+                    <div id="cameraPreviewWrapper" class="hidden space-y-4">
+                        <div class="relative bg-slate-100 rounded-2xl p-3 flex flex-col items-center">
+                            <canvas id="captureCanvas" class="max-w-full max-h-[420px] rounded-lg shadow border border-slate-300 bg-white"></canvas>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <button onclick="rotateCapturedImage(-90)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Pusing Kiri
+                            </button>
+                            <button onclick="rotateCapturedImage(90)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5">
+                                <i data-lucide="rotate-cw" class="w-4 h-4"></i> Pusing Kanan
+                            </button>
+                            <button onclick="cropCapturedImageMargin()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5">
+                                <i data-lucide="crop" class="w-4 h-4"></i> Crop Automatik (10%)
+                            </button>
+                            <button onclick="retakePhoto()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-medium flex items-center gap-1.5">
+                                <i data-lucide="refresh-ccw" class="w-4 h-4"></i> Ambil Semula
+                            </button>
+                            <button onclick="confirmCapturedPhoto()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow">
+                                <i data-lucide="check" class="w-4 h-4"></i> Sahkan & Proses OCR
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. EXTRACTION RESULTS & EDITABLE SPREADSHEET -->
+            <section id="tab-results" class="tab-section hidden space-y-4">
+                <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-bold text-navy text-base">Hasil Ekstrakan & Semakan Data</h3>
+                        <p class="text-xs text-slate-500">Klik mana-mana sel untuk mengedit terus sebelum dihantar ke Google Sheets.</p>
+                    </div>
+                    <!-- Action Toolbar -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="undoLastEdit()" id="btnUndo" disabled class="px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 text-xs font-medium flex items-center gap-1.5">
+                            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Undo
+                        </button>
+                        <button onclick="addManualRecordRow()" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-medium flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Baris
+                        </button>
+                        <button onclick="bulkDeleteSelected()" class="px-3 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-medium flex items-center gap-1.5">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Padam Terpilih
+                        </button>
+                        <button onclick="saveAllChangesToast()" class="px-3.5 py-2 rounded-xl bg-navy text-white hover:bg-navy-light text-xs font-medium flex items-center gap-1.5">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Perubahan
+                        </button>
+                        <button onclick="syncSelectedToGoogleSheets()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i> SEND TO GOOGLE SHEETS
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search & Filter Bar -->
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="resultsSearch" oninput="renderResultsTable()" placeholder="Cari nama pesakit/pembekal, no. MRN/IC, atau nama fail..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30">
+                    </div>
+                    <select id="resultsFilterStatus" onchange="renderResultsTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30">
+                        <option value="all">Semua Status</option>
+                        <option value="pending">Perlu Semakan / Belum Sync</option>
+                        <option value="synced">Berjaya Sync</option>
+                    </select>
+                </div>
+
+                <!-- Editable Spreadsheet Table -->
+                <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead class="bg-navy text-white text-xs uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-3 py-3.5 w-10 text-center">
+                                        <input type="checkbox" id="selectAllResults" onchange="toggleSelectAllResults(this.checked)" class="rounded border-slate-300">
+                                    </th>
+                                    <th class="px-3 py-3.5 w-12">No.</th>
+                                    <th class="px-3 py-3.5 min-w-[130px] cursor-pointer hover:bg-white/10" onclick="sortResults('date')">Tarikh ↕</th>
+                                    <th class="px-3 py-3.5 min-w-[200px] cursor-pointer hover:bg-white/10" onclick="sortResults('name')">Nama Pesakit / Pembekal ↕</th>
+                                    <th class="px-3 py-3.5 min-w-[170px]">No. MRN / RN / IC @ KP</th>
+                                    <th class="px-3 py-3.5 min-w-[130px] text-right cursor-pointer hover:bg-white/10" onclick="sortResults('amount')">Amaun (RM) ↕</th>
+                                    <th class="px-3 py-3.5 min-w-[140px]">Keyakinan / Status</th>
+                                    <th class="px-3 py-3.5 text-center w-24">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultsTableBody" class="divide-y divide-slate-200">
+                                <tr>
+                                    <td colspan="8" class="px-6 py-10 text-center text-slate-400">
+                                        Tiada rekod ekstrakan lagi. Muat naik dokumen di menu <b>Upload & Capture</b> atau klik <b>Tambah Baris</b>.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. DATA MANAGEMENT VIEW -->
+            <section id="tab-data" class="tab-section hidden space-y-4">
+                <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-bold text-navy">Pengurusan Rekod (Data Management)</h3>
+                        <p class="text-xs text-slate-500">Carian pantas, penapisan, eksport CSV/Excel, dan cetakan rekod.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export CSV
+                        </button>
+                        <button onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5">
+                            <i data-lucide="download" class="w-4 h-4"></i> Export Excel (.xlsx)
+                        </button>
+                        <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-medium flex items-center gap-1.5">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Rekod
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-surface p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <input type="text" id="dmSearchName" oninput="renderDataManagementTable()" placeholder="Cari Nama..." class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                    <input type="text" id="dmSearchID" oninput="renderDataManagementTable()" placeholder="Cari No. MRN / IC..." class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                    <input type="text" id="dmFilterDate" oninput="renderDataManagementTable()" placeholder="Tarikh (cth: 2027)..." class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                    <select id="dmSort" onchange="renderDataManagementTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                        <option value="newest">Terbaru Dahulu</option>
+                        <option value="oldest">Terlama Dahulu</option>
+                        <option value="amount_desc">Amaun Tertinggi</option>
+                        <option value="amount_asc">Amaun Terendah</option>
+                    </select>
+                </div>
+
+                <!-- Data Table -->
+                <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3">ID Rekod</th>
+                                    <th class="px-4 py-3">Tarikh</th>
+                                    <th class="px-4 py-3">Nama Pesakit / Pembekal</th>
+                                    <th class="px-4 py-3">No. MRN / IC</th>
+                                    <th class="px-4 py-3 text-right">Amaun (RM)</th>
+                                    <th class="px-4 py-3">Status Sync</th>
+                                    <th class="px-4 py-3 text-center">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dataManagementBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. GOOGLE SHEETS INTEGRATION VIEW -->
+            <section id="tab-sheets" class="tab-section hidden space-y-6">
+                <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+                    <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                        <div class="w-10 h-10 rounded-xl bg-green-100 text-green-700 flex items-center justify-center">
+                            <i data-lucide="sheet" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-navy text-base">Integrasi Google Sheets & Apps Script Backend</h3>
+                            <p class="text-xs text-slate-500">Sambungkan aplikasi ke Google Apps Script Web App URL anda untuk penyelarasan sebenar.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="space-y-1.5 md:col-span-2">
+                            <label class="text-xs font-semibold text-slate-700">Google Apps Script Web App URL *</label>
+                            <input type="url" id="cfgWebAppUrl" placeholder="https://script.google.com/macros/s/AKfycbx.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand/30 focus:border-brand outline-none">
+                            <p class="text-[11px] text-slate-500">Diperolehi selepas anda membuat Deploy > New Deployment > Web App dalam Google Apps Script.</p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-slate-700">Google Spreadsheet ID</label>
+                            <input type="text" id="cfgSpreadsheetId" placeholder="Contoh: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand/30 outline-none">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-slate-700">Nama Worksheet (Default)</label>
+                            <input type="text" id="cfgWorksheetName" value="EXTRACTED DATA" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand/30 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 pt-2">
+                        <button onclick="saveSheetConfig()" class="px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-sm font-medium flex items-center gap-2">
+                            <i data-lucide="save" class="w-4 h-4"></i> Simpan Konfigurasi
+                        </button>
+                        <button onclick="testBackendConnection()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-medium flex items-center gap-2">
+                            <i data-lucide="plug-zap" class="w-4 h-4"></i> Uji Sambungan (Test Connection)
+                        </button>
+                        <div id="connectionTestBadge" class="text-xs font-medium px-3 py-1.5 rounded-full bg-slate-100 text-slate-600">
+                            Belum diuji
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Column Mapping Reference -->
+                <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <h4 class="font-semibold text-navy text-sm mb-3">Struktur Kolum Default Google Sheets (EXTRACTED DATA)</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>A:</b> NO.</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>B:</b> TARIKH</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>C:</b> NAMA PESAKIT / PEMBEKAL</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>D:</b> NO. MRN / RN / IC (TEXT)</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>E:</b> AMAUN KESELURUHAN (NUM)</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>F:</b> JENIS PENGENALAN</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>G:</b> NAMA FAIL SUMBER</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>H:</b> TARIKH EKSTRAKAN</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. EXTRACTION HISTORY VIEW -->
+            <section id="tab-history" class="tab-section hidden space-y-4">
+                <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100">
+                        <h3 class="font-bold text-navy">Sejarah Pemprosesan Dokumen</h3>
+                        <p class="text-xs text-slate-500">Log sesi semasa bagi dokumen yang telah diimbas oleh AI.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                                <tr>
+                                    <th class="px-5 py-3">Document ID</th>
+                                    <th class="px-5 py-3">Nama Fail</th>
+                                    <th class="px-5 py-3">Jenis Dokumen</th>
+                                    <th class="px-5 py-3">Tarikh Proses</th>
+                                    <th class="px-5 py-3 text-center">Bil. Rekod</th>
+                                    <th class="px-5 py-3">Status Proses</th>
+                                    <th class="px-5 py-3">Status Sync</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100">
+                                <tr>
+                                    <td colspan="7" class="px-6 py-8 text-center text-slate-400">Tiada sejarah pemprosesan dalam sesi ini.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. SETTINGS VIEW -->
+            <section id="tab-settings" class="tab-section hidden space-y-6">
+                <!-- AI Configuration -->
+                <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <h3 class="font-bold text-navy text-base flex items-center gap-2">
+                        <i data-lucide="cpu" class="w-5 h-5 text-brand"></i>
+                        Konfigurasi AI (Google Gemini)
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-slate-700">Pilihan Model Gemini</label>
+                            <select id="cfgGeminiModel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="gemini-2.0-flash">gemini-2.0-flash (Pantas & Tepat - Disyorkan)</option>
+                                <option value="gemini-1.5-flash">gemini-1.5-flash (Stabil)</option>
+                                <option value="gemini-1.5-pro">gemini-1.5-pro (Dokumen Kompleks)</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-slate-700">Ambang Keyakinan (Confidence Threshold %)</label>
+                            <input type="number" id="cfgConfidenceThreshold" value="80" min="50" max="100" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                    </div>
+                    <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+                        <b>Keselamatan:</b> Gemini API Key <b>TIDAK</b> disimpan di sini. Sila tetapkan `GEMINI_API_KEY` dalam <b>Project Settings > Script Properties</b> di Google Apps Script anda.
+                    </div>
+                </div>
+
+                <!-- Dynamic Custom Fields Configuration -->
+                <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-navy text-base">Medan Ekstrakan Tambahan (Custom Fields)</h3>
+                            <p class="text-xs text-slate-500">Tambah medan dinamik seperti No. Baucar, No. Invois, atau Kod Akaun.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="newCustomFieldName" placeholder="Contoh: No. Baucar" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                        <button onclick="addCustomField()" class="px-4 py-2 rounded-xl bg-brand text-white text-sm font-medium hover:bg-brand-hover">Tambah Medan</button>
+                    </div>
+                    <div id="customFieldsList" class="flex flex-wrap gap-2"></div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Global Processing Loading Modal -->
+    <div id="loadingModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl space-y-4">
+            <div class="w-12 h-12 border-4 border-brand/20 border-t-brand rounded-full animate-spin mx-auto"></div>
+            <h4 id="loadingTitle" class="font-bold text-navy text-base">Memproses Dokumen dengan AI...</h4>
+            <p id="loadingSubtitle" class="text-xs text-slate-500">Sila tunggu sementara Google Gemini menganalisis kandungan dokumen anda.</p>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- Application JavaScript -->
+    <script>
+        // ==========================================
+        // 1. IN-MEMORY STATE (NO IC/MRN IN LOCALSTORAGE)
+        // ==========================================
+        const state = {
+            uploadQueue: [],          // { id, file, name, size, type, base64, previewUrl }
+            records: [],              // Extracted & manual records (in-memory only for privacy)
+            history: [],              // Document processing logs
+            undoStack: [],            // Undo history for table edits
+            customFields: [],         // Dynamic extra fields
+            sortState: { col: null, asc: true },
+            cameraStream: null,
+            facingMode: 'environment',
+            capturedRotation: 0,
+            capturedImgObj: null,
+            config: {
+                webAppUrl: localStorage.getItem('gas_webapp_url') || '',
+                spreadsheetId: localStorage.getItem('gas_sheet_id') || '',
+                worksheetName: localStorage.getItem('gas_worksheet') || 'EXTRACTED DATA',
+                model: localStorage.getItem('gemini_model') || 'gemini-2.0-flash',
+                threshold: parseInt(localStorage.getItem('conf_threshold') || '80', 10)
+            }
+        };
+
+        // Initialize UI on Load
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            // Load non-sensitive config into inputs
+            document.getElementById('cfgWebAppUrl').value = state.config.webAppUrl;
+            document.getElementById('cfgSpreadsheetId').value = state.config.spreadsheetId;
+            document.getElementById('cfgWorksheetName').value = state.config.worksheetName;
+            document.getElementById('cfgGeminiModel').value = state.config.model;
+            document.getElementById('cfgConfidenceThreshold').value = state.config.threshold;
+            updateConnectionPill(!!state.config.webAppUrl, state.config.webAppUrl ? 'Dikonfigurasi' : 'Backend Belum Disambung');
+            setupDragAndDrop();
+            updateDashboard();
+            renderCustomFields();
+        });
+
+        // ==========================================
+        // 2. NAVIGATION & UI HELPERS
+        // ==========================================
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('sidebarOverlay');
+            sb.classList.toggle('-translate-x-full');
+            ov.classList.toggle('hidden');
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('bg-brand', 'text-navy-dark', 'font-semibold');
+                    btn.classList.remove('text-slate-300', 'hover:bg-white/10');
+                } else {
+                    btn.classList.remove('bg-brand', 'text-navy-dark', 'font-semibold');
+                    btn.classList.add('text-slate-300', 'hover:bg-white/10');
+                }
+            });
+
+            // Close mobile sidebar after click
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebarOverlay').classList.add('hidden');
+            }
+
+            if (tabId === 'dashboard') updateDashboard();
+            if (tabId === 'results') renderResultsTable();
+            if (tabId === 'data') renderDataManagementTable();
+            if (tabId === 'history') renderHistoryTable();
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-navy text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function setLoading(show, title = 'Memproses...', subtitle = 'Sila tunggu sebentar.') {
+            const modal = document.getElementById('loadingModal');
+            document.getElementById('loadingTitle').textContent = title;
+            document.getElementById('loadingSubtitle').textContent = subtitle;
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function clearSessionData() {
+            state.records = [];
+            state.history = [];
+            state.uploadQueue = [];
+            state.undoStack = [];
+            renderUploadQueue();
+            renderResultsTable();
+            renderDataManagementTable();
+            renderHistoryTable();
+            updateDashboard();
+            showToast('Semua data sementara dalam memori telah dipadam.', 'success');
+        }
+
+        // ==========================================
+        // 3. FILE UPLOAD & CAMERA CAPTURE
+        // ==========================================
+        function switchUploadMode(mode) {
+            const isFile = mode === 'file';
+            document.getElementById('modeFileContainer').classList.toggle('hidden', !isFile);
+            document.getElementById('modeCameraContainer').classList.toggle('hidden', isFile);
+            document.getElementById('btnModeFile').className = isFile
+                ? 'px-4 py-2 rounded-lg text-sm font-medium bg-white text-navy shadow-sm flex items-center gap-2 transition-all'
+                : 'px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-navy flex items-center gap-2 transition-all';
+            document.getElementById('btnModeCamera').className = !isFile
+                ? 'px-4 py-2 rounded-lg text-sm font-medium bg-white text-navy shadow-sm flex items-center gap-2 transition-all'
+                : 'px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-navy flex items-center gap-2 transition-all';
+            if (isFile) stopCamera();
+        }
+
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+            dropZone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                dropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('border-brand', 'bg-blue-50/60');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('border-brand', 'bg-blue-50/60');
+                });
+            });
+            dropZone.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
+        }
+
+        function handleFiles(fileList) {
+            const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+            Array.from(fileList).forEach(file => {
+                if (!allowed.includes(file.type)) {
+                    showToast(`Format tidak disokong: ${file.name}`, 'error');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target.result;
+                    const base64 = dataUrl.split(',')[1];
+                    state.uploadQueue.push({
+                        id: 'FILE-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                        name: file.name,
+                        size: (file.size / 1024).toFixed(1) + ' KB',
+                        type: file.type,
+                        base64: base64,
+                        previewUrl: file.type.startsWith('image/') ? dataUrl : null
+                    });
+                    renderUploadQueue();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderUploadQueue() {
+            const container = document.getElementById('uploadQueueContainer');
+            const list = document.getElementById('uploadQueueList');
+            document.getElementById('queueCount').textContent = state.uploadQueue.length;
+            if (state.uploadQueue.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+            list.innerHTML = state.uploadQueue.map(item => `
+                <div class="border border-slate-200 rounded-xl p-3 flex items-center gap-3 bg-slate-50">
+                    ${item.previewUrl
+                        ? `<img src="${item.previewUrl}" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0">`
+                        : `<div class="w-12 h-12 rounded-lg bg-red-100 text-red-600 flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-6 h-6"></i></div>`
+                    }
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-semibold text-navy truncate">${item.name}</p>
+                        <p class="text-[11px] text-slate-500">${item.size}</p>
+                    </div>
+                    <button onclick="removeFromQueue('${item.id}')" class="p-1.5 text-slate-400 hover:text-red-500 rounded-lg" title="Remove File">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function removeFromQueue(id) {
+            state.uploadQueue = state.uploadQueue.filter(f => f.id !== id);
+            renderUploadQueue();
+        }
+
+        function clearUploadQueue() {
+            state.uploadQueue = [];
+            renderUploadQueue();
+        }
+
+        // Camera Logic
+        async function startCamera() {
+            try {
+                stopCamera();
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: state.facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                    audio: false
+                });
+                state.cameraStream = stream;
+                const video = document.getElementById('cameraVideo');
+                video.srcObject = stream;
+                document.getElementById('cameraPlaceholder').classList.add('hidden');
+                document.getElementById('cameraGuide').classList.remove('hidden');
+                document.getElementById('cameraControls').classList.remove('hidden');
+                document.getElementById('btnSwitchCam').classList.remove('hidden');
+                document.getElementById('cameraLiveWrapper').classList.remove('hidden');
+                document.getElementById('cameraPreviewWrapper').classList.add('hidden');
+            } catch (err) {
+                showToast('Tidak dapat mengakses kamera: ' + err.message, 'error');
+            }
+        }
+
+        function stopCamera() {
+            if (state.cameraStream) {
+                state.cameraStream.getTracks().forEach(t => t.stop());
+                state.cameraStream = null;
+            }
+        }
+
+        function switchCameraFacing() {
+            state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+            startCamera();
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+
+            const img = new Image();
+            img.onload = () => {
+                state.capturedImgObj = img;
+                state.capturedRotation = 0;
+                drawCapturedCanvas();
+                document.getElementById('cameraLiveWrapper').classList.add('hidden');
+                document.getElementById('cameraControls').classList.add('hidden');
+                document.getElementById('cameraPreviewWrapper').classList.remove('hidden');
+                stopCamera();
+            };
+            img.src = canvas.toDataURL('image/jpeg', 0.92);
+        }
+
+        function drawCapturedCanvas() {
+            const canvas = document.getElementById('captureCanvas');
+            const ctx = canvas.getContext('2d');
+            const img = state.capturedImgObj;
+            if (!img) return;
+            const rot = (state.capturedRotation % 360 + 360) % 360;
+            if (rot === 90 || rot === 270) {
+                canvas.width = img.height;
+                canvas.height = img.width;
+            } else {
+                canvas.width = img.width;
+                canvas.height = img.height;
+            }
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate(rot * Math.PI / 180);
+            ctx.drawImage(img, -img.width / 2, -img.height / 2);
+            ctx.restore();
+        }
+
+        function rotateCapturedImage(deg) {
+            state.capturedRotation += deg;
+            drawCapturedCanvas();
+        }
+
+        function cropCapturedImageMargin() {
+            const canvas = document.getElementById('captureCanvas');
+            const mx = Math.floor(canvas.width * 0.1);
+            const my = Math.floor(canvas.height * 0.1);
+            const nw = canvas.width - mx * 2;
+            const nh = canvas.height - my * 2;
+            const temp = document.createElement('canvas');
+            temp.width = nw;
+            temp.height = nh;
+            temp.getContext('2d').drawImage(canvas, mx, my, nw, nh, 0, 0, nw, nh);
+            const img = new Image();
+            img.onload = () => {
+                state.capturedImgObj = img;
+                state.capturedRotation = 0;
+                drawCapturedCanvas();
+                showToast('Gambar telah di-crop 10% di bahagian tepi.', 'info');
+            };
+            img.src = temp.toDataURL('image/jpeg', 0.92);
+        }
+
+        function retakePhoto() {
+            startCamera();
+        }
+
+        function confirmCapturedPhoto() {
+            const canvas = document.getElementById('captureCanvas');
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            const base64 = dataUrl.split(',')[1];
+            const item = {
+                id: 'CAM-' + Date.now(),
+                name: 'Camera_Capture_' + new Date().toISOString().slice(11, 19).replace(/:/g, '') + '.jpg',
+                size: Math.round((base64.length * 3 / 4) / 1024) + ' KB',
+                type: 'image/jpeg',
+                base64: base64,
+                previewUrl: dataUrl
+            };
+            state.uploadQueue.push(item);
+            switchUploadMode('file');
+            renderUploadQueue();
+            processAllQueuedFiles();
+        }
+
+        // ==========================================
+        // 4. AI EXTRACTION ENGINE (VIA APPS SCRIPT)
+        // ==========================================
+        async function processAllQueuedFiles() {
+            if (state.uploadQueue.length === 0) return;
+            if (!state.config.webAppUrl) {
+                showToast('Sila masukkan Google Apps Script Web App URL di menu Google Sheets terlebih dahulu!', 'warning');
+                switchTab('sheets');
+                return;
+            }
+
+            setLoading(true, 'AI Sedang Membaca Dokumen...', `Memproses ${state.uploadQueue.length} fail melalui Google Gemini API.`);
+            let processedCount = 0;
+
+            for (const fileItem of [...state.uploadQueue]) {
+                const startTime = Date.now();
+                try {
+                    const response = await fetch(state.config.webAppUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Avoid CORS preflight
+                        body: JSON.stringify({
+                            action: 'extract',
+                            fileName: fileItem.name,
+                            mimeType: fileItem.type,
+                            base64Data: fileItem.base64,
+                            model: state.config.model,
+                            customFields: state.customFields
+                        })
+                    });
+
+                    const resJson = await response.json();
+                    const duration = ((Date.now() - startTime) / 1000).toFixed(1) + 's';
+
+                    if (!resJson.success) {
+                        throw new Error(resJson.error || 'AI Extraction gagal');
+                    }
+
+                    const aiData = resJson.data;
+                    const extractedRecords = Array.isArray(aiData.records) ? aiData.records : [];
+
+                    extractedRecords.forEach(r => {
+                        const avgConf = Math.round((
+                            (r.confidence?.date || 0) +
+                            (r.confidence?.name || 0) +
+                            (r.confidence?.identification_number || 0) +
+                            (r.confidence?.total_amount || 0)
+                        ) / 4);
+
+                        state.records.push({
+                            recordId: 'REC-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+                            date: r.date || '',
+                            name: r.patient_or_supplier_name || '',
+                            idNumber: r.identification_number || '',
+                            idType: r.identification_type || '-',
+                            amount: (r.total_amount !== null && r.total_amount !== undefined) ? parseFloat(r.total_amount).toFixed(2) : '',
+                            confidence: avgConf,
+                            reviewRequired: r.review_required || avgConf < state.config.threshold || !r.date || !r.total_amount,
+                            notes: r.notes || '',
+                            sourceFile: fileItem.name,
+                            docType: aiData.document_type || 'Dokumen Am',
+                            extractedAt: new Date().toLocaleString('en-GB'),
+                            syncStatus: 'pending',
+                            selected: true
+                        });
+                    });
+
+                    state.history.unshift({
+                        docId: 'DOC-' + Date.now().toString().slice(-6),
+                        fileName: fileItem.name,
+                        docType: aiData.document_type || 'Dokumen Am',
+                        uploadDate: new Date().toLocaleDateString('en-GB'),
+                        processDate: new Date().toLocaleTimeString('en-GB'),
+                        duration: duration,
+                        recordCount: extractedRecords.length,
+                        processStatus: 'Berjaya',
+                        syncStatus: 'Belum Sync'
+                    });
+                    processedCount++;
+                } catch (err) {
+                    const duration = ((Date.now() - startTime) / 1000).toFixed(1) + 's';
+                    state.history.unshift({
+                        docId: 'DOC-' + Date.now().toString().slice(-6),
+                        fileName: fileItem.name,
+                        docType: '-',
+                        uploadDate: new Date().toLocaleDateString('en-GB'),
+                        processDate: new Date().toLocaleTimeString('en-GB'),
+                        duration: duration,
+                        recordCount: 0,
+                        processStatus: 'Gagal: ' + err.message,
+                        syncStatus: '-'
+                    });
+                    showToast(`Ralat memproses ${fileItem.name}: ${err.message}`, 'error');
+                }
+            }
+
+            state.uploadQueue = [];
+            renderUploadQueue();
+            setLoading(false);
+            updateDashboard();
+
+            if (processedCount > 0) {
+                showToast(`Berjaya mengekstrak ${processedCount} dokumen!`, 'success');
+                switchTab('results');
+            }
+        }
+
+        // ==========================================
+        // 5. EDITABLE SPREADSHEET RESULTS
+        // ==========================================
+        function pushUndoSnapshot() {
+            state.undoStack.push(JSON.stringify(state.records));
+            if (state.undoStack.length > 15) state.undoStack.shift();
+            document.getElementById('btnUndo').disabled = false;
+        }
+
+        function undoLastEdit() {
+            if (state.undoStack.length === 0) return;
+            state.records = JSON.parse(state.undoStack.pop());
+            document.getElementById('btnUndo').disabled = state.undoStack.length === 0;
+            renderResultsTable();
+            showToast('Perubahan terakhir dibatalkan.', 'info');
+        }
+
+        function addManualRecordRow() {
+            pushUndoSnapshot();
+            state.records.unshift({
+                recordId: 'MAN-' + Date.now(),
+                date: new Date().toLocaleDateString('en-GB'),
+                name: '',
+                idNumber: '',
+                idType: 'Manual',
+                amount: '0.00',
+                confidence: 100,
+                reviewRequired: true,
+                notes: 'Input manual',
+                sourceFile: 'Manual Entry',
+                docType: 'Manual',
+                extractedAt: new Date().toLocaleString('en-GB'),
+                syncStatus: 'pending',
+                selected: true
+            });
+            renderResultsTable();
+        }
+
+        function updateCell(id, field, value) {
+            const rec = state.records.find(r => r.recordId === id);
+            if (!rec) return;
+            pushUndoSnapshot();
+            rec[field] = value;
+            if (rec.syncStatus === 'synced') rec.syncStatus = 'modified';
+            updateDashboard();
+        }
+
+        function duplicateRecord(id) {
+            const rec = state.records.find(r => r.recordId === id);
+            if (!rec) return;
+            pushUndoSnapshot();
+            const copy = { ...rec, recordId: 'REC-' + Date.now(), syncStatus: 'pending' };
+            state.records.unshift(copy);
+            renderResultsTable();
+            showToast('Rekod berjaya diduplikasi.', 'info');
+        }
+
+        function deleteRecord(id) {
+            pushUndoSnapshot();
+            state.records = state.records.filter(r => r.recordId !== id);
+            renderResultsTable();
+            updateDashboard();
+        }
+
+        function bulkDeleteSelected() {
+            const count = state.records.filter(r => r.selected).length;
+            if (count === 0) return showToast('Tiada rekod dipilih.', 'warning');
+            pushUndoSnapshot();
+            state.records = state.records.filter(r => !r.selected);
+            renderResultsTable();
+            updateDashboard();
+            showToast(`${count} rekod telah dipadam.`, 'info');
+        }
+
+        function toggleSelectAllResults(checked) {
+            state.records.forEach(r => r.selected = checked);
+            renderResultsTable();
+        }
+
+        function sortResults(col) {
+            if (state.sortState.col === col) {
+                state.sortState.asc = !state.sortState.asc;
+            } else {
+                state.sortState.col = col;
+                state.sortState.asc = true;
+            }
+            const dir = state.sortState.asc ? 1 : -1;
+            state.records.sort((a, b) => {
+                if (col === 'amount') return (parseFloat(a.amount || 0) - parseFloat(b.amount || 0)) * dir;
+                return String(a[col] || '').localeCompare(String(b[col] || '')) * dir;
+            });
+            renderResultsTable();
+        }
+
+        function saveAllChangesToast() {
+            showToast('Semua perubahan dalam jadual telah disimpan.', 'success');
+        }
+
+        function getConfidenceBadge(rec) {
+            if (rec.syncStatus === 'synced') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700"><i data-lucide="check" class="w-3 h-3"></i> Synced</span>`;
+            }
+            if (!rec.date || !rec.name || !rec.amount) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700">PERLU SEMAKAN</span>`;
+            }
+            if (rec.confidence >= 90) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">Tinggi (${rec.confidence}%)</span>`;
+            }
+            if (rec.confidence >= 70) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Sederhana (${rec.confidence}%)</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700">Rendah (${rec.confidence}%)</span>`;
+        }
+
+        function renderResultsTable() {
+            const tbody = document.getElementById('resultsTableBody');
+            const query = (document.getElementById('resultsSearch').value || '').toLowerCase();
+            const filter = document.getElementById('resultsFilterStatus').value;
+
+            const filtered = state.records.filter(r => {
+                const matchText = `${r.name} ${r.idNumber} ${r.sourceFile} ${r.date}`.toLowerCase().includes(query);
+                const matchFilter = filter === 'all' ? true : (filter === 'synced' ? r.syncStatus === 'synced' : r.syncStatus !== 'synced');
+                return matchText && matchFilter;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">Tiada rekod dijumpai.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((r, i) => `
+                <tr class="hover:bg-slate-50/80 transition-colors ${r.syncStatus === 'synced' ? 'bg-emerald-50/20' : ''}">
+                    <td class="px-3 py-2.5 text-center">
+                        <input type="checkbox" ${r.selected ? 'checked' : ''} onchange="state.records.find(x=>x.recordId==='${r.recordId}').selected=this.checked" class="rounded border-slate-300">
+                    </td>
+                    <td class="px-3 py-2.5 text-xs text-slate-500 font-medium">${i + 1}</td>
+                    <td class="px-3 py-2.5">
+                        <input type="text" value="${r.date}" onblur="updateCell('${r.recordId}','date',this.value)" placeholder="DD/MM/YYYY" class="editable-cell w-full bg-transparent px-1 py-1 text-xs font-medium text-slate-800">
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <input type="text" value="${r.name}" onblur="updateCell('${r.recordId}','name',this.value)" placeholder="Nama pesakit/pembekal" class="editable-cell w-full bg-transparent px-1 py-1 text-xs font-semibold text-navy">
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <input type="text" value="${r.idNumber}" onblur="updateCell('${r.recordId}','idNumber',this.value)" placeholder="-" class="editable-cell w-full bg-transparent px-1 py-1 text-xs font-mono text-slate-700">
+                    </td>
+                    <td class="px-3 py-2.5">
+                        <input type="text" value="${r.amount}" onblur="updateCell('${r.recordId}','amount',this.value)" placeholder="0.00" class="editable-cell w-full bg-transparent px-1 py-1 text-xs font-bold text-right text-slate-900">
+                    </td>
+                    <td class="px-3 py-2.5">${getConfidenceBadge(r)}</td>
+                    <td class="px-3 py-2.5">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="duplicateRecord('${r.recordId}')" title="Duplikasi" class="p-1 text-slate-400 hover:text-brand"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="deleteRecord('${r.recordId}')" title="Padam" class="p-1 text-slate-400 hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 6. GOOGLE SHEETS SYNC
+        // ==========================================
+        function saveSheetConfig() {
+            state.config.webAppUrl = document.getElementById('cfgWebAppUrl').value.trim();
+            state.config.spreadsheetId = document.getElementById('cfgSpreadsheetId').value.trim();
+            state.config.worksheetName = document.getElementById('cfgWorksheetName').value.trim() || 'EXTRACTED DATA';
+            localStorage.setItem('gas_webapp_url', state.config.webAppUrl);
+            localStorage.setItem('gas_sheet_id', state.config.spreadsheetId);
+            localStorage.setItem('gas_worksheet', state.config.worksheetName);
+            updateConnectionPill(!!state.config.webAppUrl, state.config.webAppUrl ? 'Dikonfigurasi' : 'Backend Belum Disambung');
+            showToast('Konfigurasi Google Sheets disimpan.', 'success');
+        }
+
+        function updateConnectionPill(connected, text) {
+            const dot = document.getElementById('headerStatusDot');
+            const txt = document.getElementById('headerStatusText');
+            dot.className = connected ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-slate-400';
+            txt.textContent = text;
+        }
+
+        async function testBackendConnection() {
+            saveSheetConfig();
+            if (!state.config.webAppUrl) return showToast('Sila masukkan Web App URL dahulu.', 'error');
+            const badge = document.getElementById('connectionTestBadge');
+            badge.textContent = 'Sedang menguji...';
+            try {
+                const res = await fetch(state.config.webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'ping',
+                        spreadsheetId: state.config.spreadsheetId,
+                        worksheetName: state.config.worksheetName
+                    })
+                });
+                const json = await res.json();
+                if (json.success) {
+                    badge.className = 'text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700';
+                    badge.textContent = 'Sambungan Berjaya! (' + (json.sheetName || state.config.worksheetName) + ')';
+                    updateConnectionPill(true, 'Sheets Tersambung');
+                    showToast('Berjaya berhubung dengan Google Sheets!', 'success');
+                } else {
+                    throw new Error(json.error || 'Gagal');
+                }
+            } catch (err) {
+                badge.className = 'text-xs font-semibold px-3 py-1.5 rounded-full bg-red-100 text-red-700';
+                badge.textContent = 'Gagal: ' + err.message;
+                updateConnectionPill(false, 'Sambungan Gagal');
+                showToast('Ujian sambungan gagal: ' + err.message, 'error');
+            }
+        }
+
+        async function syncSelectedToGoogleSheets() {
+            const toSync = state.records.filter(r => r.selected);
+            if (toSync.length === 0) return showToast('Sila pilih sekurang-kurangnya satu rekod.', 'warning');
+            if (!state.config.webAppUrl) {
+                showToast('Sila konfigurasi Google Apps Script Web App URL dahulu.', 'warning');
+                switchTab('sheets');
+                return;
+            }
+
+            setLoading(true, 'Menghantar ke Google Sheets...', `Menyimpan ${toSync.length} rekod ke "${state.config.worksheetName}".`);
+            try {
+                const res = await fetch(state.config.webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'sync',
+                        spreadsheetId: state.config.spreadsheetId,
+                        worksheetName: state.config.worksheetName,
+                        records: toSync
+                    })
+                });
+                const json = await res.json();
+                if (!json.success) throw new Error(json.error || 'Sync gagal');
+
+                toSync.forEach(r => r.syncStatus = 'synced');
+                renderResultsTable();
+                updateDashboard();
+                showToast(`Berjaya menghantar ${json.appended || toSync.length} rekod ke Google Sheets! (${json.skipped || 0} pendua dilangkau)`, 'success');
+            } catch (err) {
+                showToast('Gagal menghantar ke Google Sheets: ' + err.message, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // ==========================================
+        // 7. DATA MANAGEMENT & EXPORT
+        // ==========================================
+        function renderDataManagementTable() {
+            const body = document.getElementById('dataManagementBody');
+            const sName = (document.getElementById('dmSearchName').value || '').toLowerCase();
+            const sId = (document.getElementById('dmSearchID').value || '').toLowerCase();
+            const sDate = (document.getElementById('dmFilterDate').value || '').toLowerCase();
+            const sort = document.getElementById('dmSort').value;
+
+            let list = state.records.filter(r =>
+                (r.name || '').toLowerCase().includes(sName) &&
+                (r.idNumber || '').toLowerCase().includes(sId) &&
+                (r.date || '').toLowerCase().includes(sDate)
+            );
+
+            if (sort === 'amount_desc') list.sort((a, b) => parseFloat(b.amount || 0) - parseFloat(a.amount || 0));
+            if (sort === 'amount_asc') list.sort((a, b) => parseFloat(a.amount || 0) - parseFloat(b.amount || 0));
+
+            if (list.length === 0) {
+                body.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tiada rekod dijumpai.</td></tr>`;
+                return;
+            }
+
+            body.innerHTML = list.map(r => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-xs font-mono text-slate-500">${r.recordId.slice(-8)}</td>
+                    <td class="px-4 py-3 text-xs">${r.date || '-'}</td>
+                    <td class="px-4 py-3 text-xs font-semibold text-navy">${r.name || '-'}</td>
+                    <td class="px-4 py-3 text-xs font-mono">${r.idNumber || '-'}</td>
+                    <td class="px-4 py-3 text-xs font-bold text-right">${r.amount || '0.00'}</td>
+                    <td class="px-4 py-3">${r.syncStatus === 'synced' ? '<span class="text-emerald-600 text-xs font-semibold">Synced</span>' : '<span class="text-amber-600 text-xs font-semibold">Pending</span>'}</td>
+                    <td class="px-4 py-3 text-center">
+                        <button onclick="switchTab('results')" class="text-xs text-brand hover:underline font-medium">Edit</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function exportToCSV() {
+            if (state.records.length === 0) return showToast('Tiada data untuk dieksport.', 'warning');
+            const headers = ['NO', 'TARIKH', 'NAMA PESAKIT / PEMBEKAL', 'NO MRN / RN / IC', 'AMAUN KESELURUHAN', 'JENIS PENGENALAN', 'NAMA FAIL', 'TARIKH EKSTRAKAN'];
+            const rows = state.records.map((r, i) => [i + 1, r.date, `"${r.name}"`, `'${r.idNumber}`, r.amount, r.idType, `"${r.sourceFile}"`, r.extractedAt]);
+            const csv = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Extracted_Data_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+        }
+
+        function exportToExcel() {
+            if (state.records.length === 0) return showToast('Tiada data untuk dieksport.', 'warning');
+            const data = state.records.map((r, i) => ({
+                'NO.': i + 1,
+                'TARIKH': r.date,
+                'NAMA PESAKIT / PEMBEKAL': r.name,
+                'NO. MRN / RN / IC': String(r.idNumber || ''),
+                'AMAUN KESELURUHAN': parseFloat(r.amount || 0),
+                'JENIS PENGENALAN': r.idType,
+                'NAMA FAIL': r.sourceFile,
+                'TARIKH EKSTRAKAN': r.extractedAt
+            }));
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'EXTRACTED DATA');
+            XLSX.writeFile(wb, `Extracted_Data_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        }
+
+        // ==========================================
+        // 8. DASHBOARD, HISTORY & SETTINGS
+        // ==========================================
+        function updateDashboard() {
+            const totalDocs = state.history.length;
+            const totalRecords = state.records.length;
+            const successDocs = state.history.filter(h => h.processStatus === 'Berjaya').length;
+            const failedDocs = state.history.filter(h => h.processStatus !== 'Berjaya').length;
+            const synced = state.records.filter(r => r.syncStatus === 'synced').length;
+            const pending = state.records.filter(r => r.syncStatus !== 'synced').length;
+
+            document.getElementById('statDocs').textContent = totalDocs;
+            document.getElementById('statRecords').textContent = totalRecords;
+            document.getElementById('statSuccess').textContent = successDocs;
+            document.getElementById('statFailed').textContent = failedDocs;
+            document.getElementById('statPending').textContent = pending;
+            document.getElementById('statSynced').textContent = synced;
+
+            const badge = document.getElementById('navBadgePending');
+            badge.textContent = pending;
+            badge.classList.toggle('hidden', pending === 0);
+
+            const recentBody = document.getElementById('dashboardRecentActivity');
+            if (state.history.length === 0) {
+                recentBody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-400">Tiada aktiviti pemprosesan lagi.</td></tr>`;
+                return;
+            }
+            recentBody.innerHTML = state.history.slice(0, 5).map(h => `
+                <tr>
+                    <td class="px-6 py-3 font-medium text-navy">${h.fileName}</td>
+                    <td class="px-6 py-3 text-xs text-slate-500">${h.uploadDate} ${h.processDate}</td>
+                    <td class="px-6 py-3 text-xs font-semibold">${h.recordCount}</td>
+                    <td class="px-6 py-3 text-xs text-slate-500">${h.duration}</td>
+                    <td class="px-6 py-3">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${h.processStatus === 'Berjaya' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${h.processStatus}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('historyTableBody');
+            if (state.history.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-400">Tiada sejarah pemprosesan dalam sesi ini.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = state.history.map(h => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-5 py-3 text-xs font-mono text-slate-500">${h.docId}</td>
+                    <td class="px-5 py-3 text-xs font-semibold text-navy">${h.fileName}</td>
+                    <td class="px-5 py-3 text-xs">${h.docType}</td>
+                    <td class="px-5 py-3 text-xs text-slate-500">${h.uploadDate} ${h.processDate}</td>
+                    <td class="px-5 py-3 text-xs text-center font-bold">${h.recordCount}</td>
+                    <td class="px-5 py-3 text-xs">${h.processStatus}</td>
+                    <td class="px-5 py-3 text-xs">${h.syncStatus}</td>
+                </tr>
+            `).join('');
+        }
+
+        function addCustomField() {
+            const input = document.getElementById('newCustomFieldName');
+            const name = input.value.trim();
+            if (!name) return;
+            state.customFields.push(name);
+            input.value = '';
+            renderCustomFields();
+            showToast(`Medan tambahan "${name}" ditambah.`, 'success');
+        }
+
+        function renderCustomFields() {
+            const list = document.getElementById('customFieldsList');
+            if (state.customFields.length === 0) {
+                list.innerHTML = `<span class="text-xs text-slate-400">Tiada medan tambahan dikonfigurasi.</span>`;
+                return;
+            }
+            list.innerHTML = state.customFields.map((f, i) => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-brand text-xs font-medium border border-blue-200">
+                    ${f}
+                    <button onclick="state.customFields.splice(${i},1);renderCustomFields()" class="hover:text-red-500">&times;</button>
+                </span>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
