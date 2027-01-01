@@ -723,12 +723,27 @@
         // Initialize UI on Load
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
+            // Auto-betulkan model lama dalam localStorage jika ada
+            if (state.config.model === 'gemini-2.0-flash' || !state.config.model) {
+                state.config.model = 'gemini-3.8-flash';
+                localStorage.setItem('gemini_model', 'gemini-3.8-flash');
+            }
             // Load non-sensitive config into inputs
             document.getElementById('cfgWebAppUrl').value = state.config.webAppUrl;
             document.getElementById('cfgSpreadsheetId').value = state.config.spreadsheetId;
             document.getElementById('cfgWorksheetName').value = state.config.worksheetName;
             document.getElementById('cfgGeminiModel').value = state.config.model;
             document.getElementById('cfgConfidenceThreshold').value = state.config.threshold;
+            // Simpan pilihan model apabila ditukar
+            document.getElementById('cfgGeminiModel').addEventListener('change', (e) => {
+                state.config.model = e.target.value;
+                localStorage.setItem('gemini_model', e.target.value);
+                showToast(`Model AI ditukar kepada ${e.target.value}`, 'info');
+            });
+            document.getElementById('cfgConfidenceThreshold').addEventListener('change', (e) => {
+                state.config.threshold = parseInt(e.target.value || '80', 10);
+                localStorage.setItem('conf_threshold', state.config.threshold);
+            });
             updateConnectionPill(!!state.config.webAppUrl, state.config.webAppUrl ? 'Dikonfigurasi' : 'Backend Belum Disambung');
             setupDragAndDrop();
             updateDashboard();
@@ -835,7 +850,11 @@
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('fileInput');
             dropZone.addEventListener('click', () => fileInput.click());
-            fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+                // Reset value supaya fail yang sama atau seterusnya boleh dipilih semula
+                e.target.value = '';
+            });
 
             ['dragenter', 'dragover'].forEach(evt => {
                 dropZone.addEventListener(evt, (e) => {
