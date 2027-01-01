@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ms">
 <head>
@@ -55,35 +54,15 @@
             font-family: 'Inter', sans-serif;
             overflow-x: hidden;
         }
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #F1F5F9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #CBD5E1;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94A3B8;
-        }
-        /* Print Styles */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
         @media print {
-            aside, header, .no-print {
-                display: none !important;
-            }
-            main {
-                margin: 0 !important;
-                padding: 0 !important;
-            }
-            .print-only {
-                display: block !important;
-            }
+            aside, header, .no-print { display: none !important; }
+            main { margin: 0 !important; padding: 0 !important; }
+            .print-only { display: block !important; }
         }
-        /* Editable cell focus */
         .editable-cell:focus {
             outline: 2px solid #1E40AF;
             background-color: #FEFCE8;
@@ -180,12 +159,10 @@
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Connection Status Pill -->
                 <div id="headerConnectionPill" onclick="switchTab('sheets')" class="cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
                     <span id="headerStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <span id="headerStatusText" class="hidden sm:inline">Backend Belum Disambung</span>
                 </div>
-                <!-- Quick Upload Button -->
                 <button onclick="switchTab('upload')" class="flex items-center gap-1.5 bg-brand hover:bg-brand-hover text-navy-dark text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition-all">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Dokumen Baru</span>
@@ -198,7 +175,6 @@
 
             <!-- 1. DASHBOARD VIEW -->
             <section id="tab-dashboard" class="tab-section space-y-6">
-                <!-- Welcome Banner -->
                 <div class="bg-gradient-to-r from-navy to-navy-light rounded-2xl p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h3 class="text-xl font-bold mb-1">Selamat Datang ke AI Smart Document Extractor</h3>
@@ -212,7 +188,6 @@
                     </div>
                 </div>
 
-                <!-- Statistics Cards (6 KPIs) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div class="bg-surface p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
                         <div>
@@ -275,7 +250,6 @@
                     </div>
                 </div>
 
-                <!-- Recent Activity Table -->
                 <div class="bg-surface rounded-2xl border border-slate-200/75 shadow-sm overflow-hidden">
                     <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                         <h3 class="font-semibold text-navy flex items-center gap-2">
@@ -309,7 +283,6 @@
 
             <!-- 2. UPLOAD & CAPTURE VIEW -->
             <section id="tab-upload" class="tab-section hidden space-y-6">
-                <!-- Privacy Alert Banner -->
                 <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-3 text-sm text-blue-900">
                     <i data-lucide="info" class="w-5 h-5 text-brand shrink-0 mt-0.5"></i>
                     <div>
@@ -318,7 +291,6 @@
                     </div>
                 </div>
 
-                <!-- Mode Selector Tabs -->
                 <div class="flex gap-2 bg-slate-200/70 p-1 rounded-xl w-fit">
                     <button onclick="switchUploadMode('file')" id="btnModeFile" class="px-4 py-2 rounded-lg text-sm font-medium bg-white text-navy shadow-sm flex items-center gap-2 transition-all">
                         <i data-lucide="upload" class="w-4 h-4"></i> Muat Naik Fail
@@ -328,7 +300,6 @@
                     </button>
                 </div>
 
-                <!-- A. File Upload Zone -->
                 <div id="modeFileContainer" class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
                     <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-brand hover:bg-blue-50/40 rounded-2xl p-8 sm:p-12 text-center transition-all cursor-pointer">
                         <input type="file" id="fileInput" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf" class="hidden">
@@ -346,7 +317,6 @@
                         </div>
                     </div>
 
-                    <!-- Uploaded Files Queue -->
                     <div id="uploadQueueContainer" class="hidden space-y-3">
                         <div class="flex items-center justify-between">
                             <h4 class="font-semibold text-sm text-navy">Senarai Dokumen Sedia Diproses (<span id="queueCount">0</span>)</h4>
@@ -364,7 +334,6 @@
                     </div>
                 </div>
 
-                <!-- B. Camera Capture Zone -->
                 <div id="modeCameraContainer" class="hidden bg-surface rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -381,26 +350,22 @@
                         </div>
                     </div>
 
-                    <!-- Video Live Feed -->
                     <div id="cameraLiveWrapper" class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-[4/3] max-h-[480px] flex items-center justify-center">
                         <video id="cameraVideo" autoplay playsinline class="w-full h-full object-contain"></video>
                         <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
                             <i data-lucide="camera-off" class="w-12 h-12 mb-2"></i>
                             <p class="text-sm">Klik "Buka Kamera" untuk memulakan</p>
                         </div>
-                        <!-- Capture Overlay Guide -->
                         <div id="cameraGuide" class="hidden absolute inset-6 border-2 border-white/40 rounded-xl pointer-events-none"></div>
                     </div>
 
-                    <!-- Capture Button -->
                     <div id="cameraControls" class="hidden flex justify-center">
-                        <button onclick="capturePhoto()" class="bg-brand hover:bg-brand-hover text-white font-semibold px-8 py-3 rounded-full shadow-lg flex items-center gap-2 transition-transform active:scale-95">
+                        <button onclick="capturePhoto()" class="bg-brand hover:bg-brand-hover text-navy-dark font-semibold px-8 py-3 rounded-full shadow-lg flex items-center gap-2 transition-transform active:scale-95">
                             <i data-lucide="aperture" class="w-5 h-5"></i>
                             Tangkap Gambar
                         </button>
                     </div>
 
-                    <!-- Preview, Rotate & Crop Canvas Area -->
                     <div id="cameraPreviewWrapper" class="hidden space-y-4">
                         <div class="relative bg-slate-100 rounded-2xl p-3 flex flex-col items-center">
                             <canvas id="captureCanvas" class="max-w-full max-h-[420px] rounded-lg shadow border border-slate-300 bg-white"></canvas>
@@ -433,7 +398,6 @@
                         <h3 class="font-bold text-navy text-base">Hasil Ekstrakan & Semakan Data</h3>
                         <p class="text-xs text-slate-500">Klik mana-mana sel untuk mengedit terus sebelum dihantar ke Google Sheets.</p>
                     </div>
-                    <!-- Action Toolbar -->
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="undoLastEdit()" id="btnUndo" disabled class="px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 text-xs font-medium flex items-center gap-1.5">
                             <i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Undo
@@ -453,11 +417,10 @@
                     </div>
                 </div>
 
-                <!-- Search & Filter Bar -->
                 <div class="flex flex-col sm:flex-row gap-3">
                     <div class="relative flex-1">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="resultsSearch" oninput="renderResultsTable()" placeholder="Cari nama pesakit/pembekal, no. MRN/IC, atau nama fail..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30">
+                        <input type="text" id="resultsSearch" oninput="renderResultsTable()" placeholder="Cari no. invois, nama pesakit/pembekal, no. MRN/IC, atau nama fail..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30">
                     </div>
                     <select id="resultsFilterStatus" onchange="renderResultsTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30">
                         <option value="all">Semua Status</option>
@@ -466,7 +429,6 @@
                     </select>
                 </div>
 
-                <!-- Editable Spreadsheet Table -->
                 <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm border-collapse">
@@ -517,7 +479,6 @@
                     </div>
                 </div>
 
-                <!-- Filters -->
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-surface p-4 rounded-2xl border border-slate-200 shadow-sm">
                     <input type="text" id="dmSearchName" oninput="renderDataManagementTable()" placeholder="Cari Nama..." class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
                     <input type="text" id="dmSearchID" oninput="renderDataManagementTable()" placeholder="Cari No. MRN / IC..." class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
@@ -530,13 +491,13 @@
                     </select>
                 </div>
 
-                <!-- Data Table -->
                 <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
                             <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
                                 <tr>
                                     <th class="px-4 py-3">ID Rekod</th>
+                                    <th class="px-4 py-3">No. Invois</th>
                                     <th class="px-4 py-3">Tarikh</th>
                                     <th class="px-4 py-3">Nama Pesakit / Pembekal</th>
                                     <th class="px-4 py-3">No. MRN / IC</th>
@@ -584,7 +545,7 @@
                         <button onclick="saveSheetConfig()" class="px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-light text-white text-sm font-medium flex items-center gap-2">
                             <i data-lucide="save" class="w-4 h-4"></i> Simpan Konfigurasi
                         </button>
-                        <button onclick="testBackendConnection()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-medium flex items-center gap-2">
+                        <button onclick="testBackendConnection()" class="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-navy-dark text-sm font-semibold flex items-center gap-2">
                             <i data-lucide="plug-zap" class="w-4 h-4"></i> Uji Sambungan (Test Connection)
                         </button>
                         <div id="connectionTestBadge" class="text-xs font-medium px-3 py-1.5 rounded-full bg-slate-100 text-slate-600">
@@ -593,7 +554,6 @@
                     </div>
                 </div>
 
-                <!-- Column Mapping Reference -->
                 <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-6">
                     <h4 class="font-semibold text-navy text-sm mb-3">Struktur Kolum Default Google Sheets (EXTRACTED DATA)</h4>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
@@ -642,7 +602,6 @@
 
             <!-- 7. SETTINGS VIEW -->
             <section id="tab-settings" class="tab-section hidden space-y-6">
-                <!-- AI Configuration -->
                 <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
                     <h3 class="font-bold text-navy text-base flex items-center gap-2">
                         <i data-lucide="cpu" class="w-5 h-5 text-brand"></i>
@@ -663,11 +622,10 @@
                         </div>
                     </div>
                     <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-                        <b>Keselamatan:</b> Gemini API Key <b>TIDAK</b> disimpan di sini. Sila tetapkan `GEMINI_API_KEY` dalam <b>Project Settings > Script Properties</b> di Google Apps Script anda.
+                        <b>Keselamatan:</b> Gemini API Key <b>TIDAK</b> disimpan di sini. Sila tetapkan <code>GEMINI_API_KEY</code> dalam <b>Project Settings > Script Properties</b> di Google Apps Script anda.
                     </div>
                 </div>
 
-                <!-- Dynamic Custom Fields Configuration -->
                 <div class="bg-surface rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
@@ -677,7 +635,7 @@
                     </div>
                     <div class="flex gap-2">
                         <input type="text" id="newCustomFieldName" placeholder="Contoh: No. Baucar" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
-                        <button onclick="addCustomField()" class="px-4 py-2 rounded-xl bg-brand text-white text-sm font-medium hover:bg-brand-hover">Tambah Medan</button>
+                        <button onclick="addCustomField()" class="px-4 py-2 rounded-xl bg-brand text-navy-dark text-sm font-semibold hover:bg-brand-hover">Tambah Medan</button>
                     </div>
                     <div id="customFieldsList" class="flex flex-wrap gap-2"></div>
                 </div>
@@ -701,21 +659,21 @@
     <!-- Application JavaScript -->
     <script>
         // ==========================================
-        // 0. TETAPAN LALAI (ISI DI SINI SUPAYA PENGGUNA LAIN TAK PERLU ISI)
+        // 0. TETAPAN LALAI (ISI DI SINI SUPAYA SEMUA DEVICE TERUS GUNA)
         // ==========================================
-        const DEFAULT_WEB_APP_URL = https://script.google.com/macros/s/AKfycbwrxhLWS0jHr09nuKUkKstpuOSiPSoXETfwm2IxVmwkP9O-xS86HckgKWdLkolEgwSy/exec;      // Tampal URL .../exec anda di sini
-        const DEFAULT_SPREADSHEET_ID = 1GfiljueAMAsgMha_kQg2AoGGXP7IfbcIW3QK5xvPGWM;   // Tampal Spreadsheet ID anda di sini
+        const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwrxhLWS0jHr09nuKUkKstpuOSiPSoXETfwm2IxVmwkP9O-xS86HckgKWdLkolEgwSy/exec';      // Tampal URL .../exec anda di sini
+        const DEFAULT_SPREADSHEET_ID = '1GfiljueAMAsgMha_kQg2AoGGXP7IfbcIW3QK5xvPGWM';   // Tampal Spreadsheet ID anda di sini
         const DEFAULT_WORKSHEET_NAME = 'EXTRACTED DATA';
 
         // ==========================================
         // 1. IN-MEMORY STATE (NO IC/MRN IN LOCALSTORAGE)
         // ==========================================
         const state = {
-            uploadQueue: [],          // { id, file, name, size, type, base64, previewUrl }
-            records: [],              // Extracted & manual records (in-memory only for privacy)
-            history: [],              // Document processing logs
-            undoStack: [],            // Undo history for table edits
-            customFields: [],         // Dynamic extra fields
+            uploadQueue: [],
+            records: [],
+            history: [],
+            undoStack: [],
+            customFields: [],
             sortState: { col: null, asc: true },
             cameraStream: null,
             facingMode: 'environment',
@@ -730,21 +688,18 @@
             }
         };
 
-        // Initialize UI on Load
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
-            // Auto-betulkan model lama dalam localStorage jika ada
             if (state.config.model === 'gemini-2.0-flash' || !state.config.model) {
                 state.config.model = 'gemini-3.8-flash';
                 localStorage.setItem('gemini_model', 'gemini-3.8-flash');
             }
-            // Load non-sensitive config into inputs
             document.getElementById('cfgWebAppUrl').value = state.config.webAppUrl;
             document.getElementById('cfgSpreadsheetId').value = state.config.spreadsheetId;
             document.getElementById('cfgWorksheetName').value = state.config.worksheetName;
             document.getElementById('cfgGeminiModel').value = state.config.model;
             document.getElementById('cfgConfidenceThreshold').value = state.config.threshold;
-            // Simpan pilihan model apabila ditukar
+
             document.getElementById('cfgGeminiModel').addEventListener('change', (e) => {
                 state.config.model = e.target.value;
                 localStorage.setItem('gemini_model', e.target.value);
@@ -764,10 +719,8 @@
         // 2. NAVIGATION & UI HELPERS
         // ==========================================
         function toggleSidebar() {
-            const sb = document.getElementById('sidebar');
-            const ov = document.getElementById('sidebarOverlay');
-            sb.classList.toggle('-translate-x-full');
-            ov.classList.toggle('hidden');
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.toggle('hidden');
         }
 
         function switchTab(tabId) {
@@ -784,7 +737,6 @@
                 }
             });
 
-            // Close mobile sidebar after click
             if (window.innerWidth < 768) {
                 document.getElementById('sidebar').classList.add('-translate-x-full');
                 document.getElementById('sidebarOverlay').classList.add('hidden');
@@ -818,13 +770,8 @@
             const modal = document.getElementById('loadingModal');
             document.getElementById('loadingTitle').textContent = title;
             document.getElementById('loadingSubtitle').textContent = subtitle;
-            if (show) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            } else {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
+            modal.classList.toggle('hidden', !show);
+            modal.classList.toggle('flex', show);
         }
 
         function clearSessionData() {
@@ -862,7 +809,6 @@
             dropZone.addEventListener('click', () => fileInput.click());
             fileInput.addEventListener('change', (e) => {
                 handleFiles(e.target.files);
-                // Reset value supaya fail yang sama atau seterusnya boleh dipilih semula
                 e.target.value = '';
             });
 
@@ -891,13 +837,12 @@
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     const dataUrl = e.target.result;
-                    const base64 = dataUrl.split(',')[1];
                     state.uploadQueue.push({
                         id: 'FILE-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                         name: file.name,
                         size: (file.size / 1024).toFixed(1) + ' KB',
                         type: file.type,
-                        base64: base64,
+                        base64: dataUrl.split(',')[1],
                         previewUrl: file.type.startsWith('image/') ? dataUrl : null
                     });
                     renderUploadQueue();
@@ -943,7 +888,6 @@
             renderUploadQueue();
         }
 
-        // Camera Logic
         async function startCamera() {
             try {
                 stopCamera();
@@ -952,8 +896,7 @@
                     audio: false
                 });
                 state.cameraStream = stream;
-                const video = document.getElementById('cameraVideo');
-                video.srcObject = stream;
+                document.getElementById('cameraVideo').srcObject = stream;
                 document.getElementById('cameraPlaceholder').classList.add('hidden');
                 document.getElementById('cameraGuide').classList.remove('hidden');
                 document.getElementById('cameraControls').classList.remove('hidden');
@@ -1003,13 +946,8 @@
             const img = state.capturedImgObj;
             if (!img) return;
             const rot = (state.capturedRotation % 360 + 360) % 360;
-            if (rot === 90 || rot === 270) {
-                canvas.width = img.height;
-                canvas.height = img.width;
-            } else {
-                canvas.width = img.width;
-                canvas.height = img.height;
-            }
+            canvas.width = (rot === 90 || rot === 270) ? img.height : img.width;
+            canvas.height = (rot === 90 || rot === 270) ? img.width : img.height;
             ctx.save();
             ctx.translate(canvas.width / 2, canvas.height / 2);
             ctx.rotate(rot * Math.PI / 180);
@@ -1042,23 +980,20 @@
             img.src = temp.toDataURL('image/jpeg', 0.92);
         }
 
-        function retakePhoto() {
-            startCamera();
-        }
+        function retakePhoto() { startCamera(); }
 
         function confirmCapturedPhoto() {
             const canvas = document.getElementById('captureCanvas');
             const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
             const base64 = dataUrl.split(',')[1];
-            const item = {
+            state.uploadQueue.push({
                 id: 'CAM-' + Date.now(),
                 name: 'Camera_Capture_' + new Date().toISOString().slice(11, 19).replace(/:/g, '') + '.jpg',
                 size: Math.round((base64.length * 3 / 4) / 1024) + ' KB',
                 type: 'image/jpeg',
                 base64: base64,
                 previewUrl: dataUrl
-            };
-            state.uploadQueue.push(item);
+            });
             switchUploadMode('file');
             renderUploadQueue();
             processAllQueuedFiles();
@@ -1083,7 +1018,7 @@
                 try {
                     const response = await fetch(state.config.webAppUrl, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Avoid CORS preflight
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                         body: JSON.stringify({
                             action: 'extract',
                             fileName: fileItem.name,
@@ -1097,9 +1032,7 @@
                     const resJson = await response.json();
                     const duration = ((Date.now() - startTime) / 1000).toFixed(1) + 's';
 
-                    if (!resJson.success) {
-                        throw new Error(resJson.error || 'AI Extraction gagal');
-                    }
+                    if (!resJson.success) throw new Error(resJson.error || 'AI Extraction gagal');
 
                     const aiData = resJson.data;
                     const extractedRecords = Array.isArray(aiData.records) ? aiData.records : [];
@@ -1224,8 +1157,7 @@
             const rec = state.records.find(r => r.recordId === id);
             if (!rec) return;
             pushUndoSnapshot();
-            const copy = { ...rec, recordId: 'REC-' + Date.now(), syncStatus: 'pending' };
-            state.records.unshift(copy);
+            state.records.unshift({ ...rec, recordId: 'REC-' + Date.now(), syncStatus: 'pending' });
             renderResultsTable();
             showToast('Rekod berjaya diduplikasi.', 'info');
         }
@@ -1351,10 +1283,8 @@
         }
 
         function updateConnectionPill(connected, text) {
-            const dot = document.getElementById('headerStatusDot');
-            const txt = document.getElementById('headerStatusText');
-            dot.className = connected ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-slate-400';
-            txt.textContent = text;
+            document.getElementById('headerStatusDot').className = connected ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-slate-400';
+            document.getElementById('headerStatusText').textContent = text;
         }
 
         async function testBackendConnection() {
@@ -1444,13 +1374,14 @@
             if (sort === 'amount_asc') list.sort((a, b) => parseFloat(a.amount || 0) - parseFloat(b.amount || 0));
 
             if (list.length === 0) {
-                body.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tiada rekod dijumpai.</td></tr>`;
+                body.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tiada rekod dijumpai.</td></tr>`;
                 return;
             }
 
             body.innerHTML = list.map(r => `
                 <tr class="hover:bg-slate-50">
                     <td class="px-4 py-3 text-xs font-mono text-slate-500">${r.recordId.slice(-8)}</td>
+                    <td class="px-4 py-3 text-xs font-mono">${r.invoiceNumber || '-'}</td>
                     <td class="px-4 py-3 text-xs">${r.date || '-'}</td>
                     <td class="px-4 py-3 text-xs font-semibold text-navy">${r.name || '-'}</td>
                     <td class="px-4 py-3 text-xs font-mono">${r.idNumber || '-'}</td>
@@ -1465,8 +1396,8 @@
 
         function exportToCSV() {
             if (state.records.length === 0) return showToast('Tiada data untuk dieksport.', 'warning');
-            const headers = ['NO', 'TARIKH', 'NAMA PESAKIT / PEMBEKAL', 'NO MRN / RN / IC', 'AMAUN KESELURUHAN', 'JENIS PENGENALAN', 'NAMA FAIL', 'TARIKH EKSTRAKAN'];
-            const rows = state.records.map((r, i) => [i + 1, r.date, `"${r.name}"`, `'${r.idNumber}`, r.amount, r.idType, `"${r.sourceFile}"`, r.extractedAt]);
+            const headers = ['NO', 'NO INVOIS', 'TARIKH', 'NAMA PESAKIT / PEMBEKAL', 'NO MRN / RN / IC', 'AMAUN KESELURUHAN', 'JENIS PENGENALAN', 'NAMA FAIL', 'TARIKH EKSTRAKAN'];
+            const rows = state.records.map((r, i) => [i + 1, `'${r.invoiceNumber}`, r.date, `"${r.name}"`, `'${r.idNumber}`, r.amount, r.idType, `"${r.sourceFile}"`, r.extractedAt]);
             const csv = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -1480,6 +1411,7 @@
             if (state.records.length === 0) return showToast('Tiada data untuk dieksport.', 'warning');
             const data = state.records.map((r, i) => ({
                 'NO.': i + 1,
+                'NO. INVOIS': String(r.invoiceNumber || ''),
                 'TARIKH': r.date,
                 'NAMA PESAKIT / PEMBEKAL': r.name,
                 'NO. MRN / RN / IC': String(r.idNumber || ''),
