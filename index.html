@@ -475,6 +475,7 @@
                                         <input type="checkbox" id="selectAllResults" onchange="toggleSelectAllResults(this.checked)" class="rounded border-slate-300">
                                     </th>
                                     <th class="px-3 py-3.5 w-12">No.</th>
+                                    <th class="px-3 py-3.5 min-w-[140px]">No. Invois</th>
                                     <th class="px-3 py-3.5 min-w-[130px] cursor-pointer hover:bg-white/10" onclick="sortResults('date')">Tarikh ↕</th>
                                     <th class="px-3 py-3.5 min-w-[200px] cursor-pointer hover:bg-white/10" onclick="sortResults('name')">Nama Pesakit / Pembekal ↕</th>
                                     <th class="px-3 py-3.5 min-w-[170px]">No. MRN / RN / IC @ KP</th>
@@ -485,12 +486,21 @@
                             </thead>
                             <tbody id="resultsTableBody" class="divide-y divide-slate-200">
                                 <tr>
-                                    <td colspan="8" class="px-6 py-10 text-center text-slate-400">
+                                    <td colspan="9" class="px-6 py-10 text-center text-slate-400">
                                         Tiada rekod ekstrakan lagi. Muat naik dokumen di menu <b>Upload & Capture</b> atau klik <b>Tambah Baris</b>.
                                     </td>
                                 </tr>
                             </tbody>
-                        </table>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>A:</b> NO.</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>B:</b> NO. INVOIS (TEXT)</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>C:</b> TARIKH</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>D:</b> NAMA PESAKIT / PEMBEKAL</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>E:</b> NO. MRN / RN / IC (TEXT)</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>F:</b> AMAUN KESELURUHAN (NUM)</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>G:</b> JENIS PENGENALAN</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>H:</b> NAMA FAIL SUMBER</div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><b>I:</b> TARIKH EKSTRAKAN</div>
                     </div>
                 </div>
             </section>
@@ -1096,14 +1106,16 @@
 
                     extractedRecords.forEach(r => {
                         const avgConf = Math.round((
+                            (r.confidence?.invoice_number || 0) +
                             (r.confidence?.date || 0) +
                             (r.confidence?.name || 0) +
                             (r.confidence?.identification_number || 0) +
                             (r.confidence?.total_amount || 0)
-                        ) / 4);
+                        ) / 5);
 
                         state.records.push({
                             recordId: 'REC-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+                            invoiceNumber: r.invoice_number || '',
                             date: r.date || '',
                             name: r.patient_or_supplier_name || '',
                             idNumber: r.identification_number || '',
@@ -1181,6 +1193,7 @@
             pushUndoSnapshot();
             state.records.unshift({
                 recordId: 'MAN-' + Date.now(),
+                invoiceNumber: '',
                 date: new Date().toLocaleDateString('en-GB'),
                 name: '',
                 idNumber: '',
@@ -1280,13 +1293,13 @@
             const filter = document.getElementById('resultsFilterStatus').value;
 
             const filtered = state.records.filter(r => {
-                const matchText = `${r.name} ${r.idNumber} ${r.sourceFile} ${r.date}`.toLowerCase().includes(query);
+                const matchText = `${r.invoiceNumber} ${r.name} ${r.idNumber} ${r.sourceFile} ${r.date}`.toLowerCase().includes(query);
                 const matchFilter = filter === 'all' ? true : (filter === 'synced' ? r.syncStatus === 'synced' : r.syncStatus !== 'synced');
                 return matchText && matchFilter;
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">Tiada rekod dijumpai.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="px-6 py-10 text-center text-slate-400">Tiada rekod dijumpai.</td></tr>`;
                 return;
             }
 
@@ -1296,6 +1309,9 @@
                         <input type="checkbox" ${r.selected ? 'checked' : ''} onchange="state.records.find(x=>x.recordId==='${r.recordId}').selected=this.checked" class="rounded border-slate-300">
                     </td>
                     <td class="px-3 py-2.5 text-xs text-slate-500 font-medium">${i + 1}</td>
+                    <td class="px-3 py-2.5">
+                        <input type="text" value="${r.invoiceNumber || ''}" onblur="updateCell('${r.recordId}','invoiceNumber',this.value)" placeholder="No. Invois" class="editable-cell w-full bg-transparent px-1 py-1 text-xs font-mono text-slate-700">
+                    </td>
                     <td class="px-3 py-2.5">
                         <input type="text" value="${r.date}" onblur="updateCell('${r.recordId}','date',this.value)" placeholder="DD/MM/YYYY" class="editable-cell w-full bg-transparent px-1 py-1 text-xs font-medium text-slate-800">
                     </td>
